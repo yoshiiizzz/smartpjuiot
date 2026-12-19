@@ -41,6 +41,8 @@ const btnModeManual = document.getElementById("btn-mode-manual");
 const btnLampOn = document.getElementById("btn-lamp-on");
 const btnLampOff = document.getElementById("btn-lamp-off");
 
+let unsubscribePju = null;
+
 // ================= 2. AUTENTIKASI (LOGIN / LOGOUT) =================
 loginForm.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -51,7 +53,7 @@ loginForm.addEventListener("submit", (e) => {
     .then(() => {
       loginError.innerText = "";
     })
-    .catch((err) => {
+    .catch(() => {
       loginError.innerText = "Login gagal: Email atau Password salah!";
     });
 });
@@ -65,8 +67,12 @@ onAuthStateChanged(auth, (user) => {
   if (user) {
     loginScreen.classList.add("hidden");
     dashboardScreen.classList.remove("hidden");
-    initRealtimeListeners(); // Jalankan listener saat user terbukti login
+    initRealtimeListeners();
   } else {
+    if (unsubscribePju) {
+      unsubscribePju();
+      unsubscribePju = null;
+    }
     dashboardScreen.classList.add("hidden");
     loginScreen.classList.remove("hidden");
   }
@@ -74,21 +80,35 @@ onAuthStateChanged(auth, (user) => {
 
 // ================= 3. LISTENER TELEMETRI REAL-TIME =================
 function initRealtimeListeners() {
-  const pjuRef = ref(db, 'PJU_001');
+  if (unsubscribePju) unsubscribePju();
 
-  onValue(pjuRef, (snapshot) => {
+  const pjuRef = ref(db, "PJU_001");
+
+  unsubscribePju = onValue(pjuRef, (snapshot) => {
     const data = snapshot.val();
     if (!data) return;
 
-    // A. Update Tampilan Telemetri
     const telemetry = data.telemetry || {};
-    valLux.innerText = telemetry.lux !== undefined ? telemetry.lux.toFixed(1) : "0";
-    valVoltage.innerText = telemetry.voltage !== undefined ? telemetry.voltage.toFixed(1) : "0";
-    valCurrent.innerText = telemetry.current !== undefined ? telemetry.current.toFixed(2) : "0";
-    valPower.innerText = telemetry.power !== undefined ? telemetry.power.toFixed(1) : "0";
+    const control = data.control || {};
+
+    // A. Update Tampilan Telemetri
+    valLux.innerText = telemetry.lux !== undefined ? Number(telemetry.lux).toFixed(1) : "0";
+    valVoltage.innerText = telemetry.voltage !== undefined ? Number(telemetry.voltage).toFixed(1) : "0";
+    valCurrent.innerText = telemetry.current !== undefined ? Number(telemetry.current).toFixed(2) : "0";
+    valPower.innerText = telemetry.power !== undefined ? Number(telemetry.power).toFixed(1) : "0";
+
+    // Deteksi apakah sedang jeda perpindahan perintah manual (tombol sudah diklik, menunggu ESP32 merespons)
+    const isManualTransition =
+      control.mode === "manual" &&
+      control.manual_state !== undefined &&
+      telemetry.relay_status !== undefined &&
+      control.manual_state !== telemetry.relay_status;
 
     // B. Update Status Relay
-    if (telemetry.relay_status === "ON") {
+    if (isManualTransition) {
+      badgeRelay.innerText = control.manual_state === "ON" ? "Menyalakan..." : "Mematikan...";
+      badgeRelay.className = "status-badge bg-warning";
+    } else if (telemetry.relay_status === "ON") {
       badgeRelay.innerText = "ON";
       badgeRelay.className = "status-badge bg-success";
     } else {
@@ -96,11 +116,19 @@ function initRealtimeListeners() {
       badgeRelay.className = "status-badge bg-secondary";
     }
 
-    // C. Update Kesehatan & Notifikasi Kerusakan
-    if (telemetry.health === "BROKEN_LAMP") {
+    // C. Update Kesehatan & Notifikasi Kerusakan (Anti False Warning saat transisi)
+    if (isManualTransition) {
+      badgeHealth.innerText = "Memeriksa...";
+      badgeHealth.className = "status-badge bg-warning";
+      alertBanner.classList.add("hidden");
+    } else if (telemetry.relay_status === "ON" && telemetry.health === "BROKEN_LAMP") {
       badgeHealth.innerText = "Lampu Rusak / Putus";
       badgeHealth.className = "status-badge bg-danger";
       alertBanner.classList.remove("hidden");
+    } else if (telemetry.relay_status === "ON" && telemetry.health === "CHECKING") {
+      badgeHealth.innerText = "Memeriksa...";
+      badgeHealth.className = "status-badge bg-warning";
+      alertBanner.classList.add("hidden");
     } else {
       badgeHealth.innerText = "NORMAL";
       badgeHealth.className = "status-badge bg-success";
@@ -108,7 +136,6 @@ function initRealtimeListeners() {
     }
 
     // D. Update Status Tombol Kontrol UI
-    const control = data.control || {};
     if (control.mode === "auto") {
       btnModeAuto.className = "btn btn-outline btn-active";
       btnModeManual.className = "btn btn-outline";
@@ -121,17 +148,17 @@ function initRealtimeListeners() {
 
 // ================= 4. MEMASUKKAN PERINTAH KONTROL KE FIREBASE =================
 btnModeAuto.addEventListener("click", () => {
-  set(ref(db, 'PJU_001/control/mode'), "auto");
+  set(ref(db, "PJU_001/control/mode"), "auto");
 });
 
 btnModeManual.addEventListener("click", () => {
-  set(ref(db, 'PJU_001/control/mode'), "manual");
+  set(ref(db, "PJU_001/control/mode"), "manual");
 });
 
 btnLampOn.addEventListener("click", () => {
-  set(ref(db, 'PJU_001/control/manual_state'), "ON");
+  set(ref(db, "PJU_001/control/manual_state"), "ON");
 });
 
 btnLampOff.addEventListener("click", () => {
-  set(ref(db, 'PJU_001/control/manual_state'), "OFF");
+  set(ref(db, "PJU_001/control/manual_state"), "OFF");
 });
