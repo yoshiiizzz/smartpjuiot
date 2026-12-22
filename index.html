@@ -3,131 +3,179 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard PJU Pintar IoT</title>
-  <link rel="stylesheet" href="style.css">
-  <!-- FontAwesome untuk ikon -->
+  <title>Dashboard Smart PJU IoT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <style>
-    .bg-warning {
-      background-color: #f59e0b;
-      color: #ffffff;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- ================= FORM LOGIN ================= -->
-  <div id="login-screen" class="container">
-    <div class="card login-card">
-      <h2><i class="fa-solid fa-lightbulb"></i> Login Admin PJU</h2>
-      <p>Masukkan akun administrator untuk mengakses dashboard.</p>
+  <!-- Login -->
+  <div id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="logo-frame logo-lg"><img src="logo-search-grid-2x.png" alt="Logo Smart PJU" class="logo-img"></div>
+        <h1>Smart PJU IoT</h1>
+        <p>Sistem Monitoring & Kontrol Penerangan Jalan Umum</p>
+      </div>
       <form id="login-form">
         <div class="form-group">
-          <label>Email Admin</label>
-          <input type="email" id="login-email" placeholder="admin@pju.local" required>
+          <label for="login-email">Email Administrator</label>
+          <div class="input-icon">
+            <i class="fa-solid fa-envelope"></i>
+            <input type="email" id="login-email" placeholder="admin@pju.local" required>
+          </div>
         </div>
         <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="login-password" placeholder="••••••••" required>
+          <label for="login-password">Password</label>
+          <div class="input-icon">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="login-password" placeholder="••••••••" required>
+          </div>
         </div>
-        <button type="submit" class="btn btn-primary">Masuk System</button>
+        <button type="submit" class="btn btn-primary btn-block">
+          <i class="fa-solid fa-right-to-bracket"></i> Masuk Dashboard
+        </button>
         <p id="login-error" class="error-msg"></p>
       </form>
     </div>
   </div>
 
-  <!-- ================= DASHBOARD UTAMA ================= -->
-  <div id="dashboard-screen" class="container hidden">
-    <!-- Header -->
-    <header class="header">
-      <div>
-        <h1><i class="fa-solid fa-city"></i> Monitoring & Control PJU Pintar</h1>
-        <span class="badge" id="pju-node-id">Node: PJU_001</span>
+  <!-- Dashboard -->
+  <div id="dashboard-screen" class="dashboard-shell hidden">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="logo-frame logo-sm"><img src="logo-search-grid-2x.png" alt="Logo Smart PJU" class="logo-img"></div>
+        <div>
+          <div class="brand-title-row">
+            <h1>Smart PJU IoT</h1>
+            <span class="node-chip" id="pju-node-id">PJU_001</span>
+          </div>
+          <p class="brand-subtitle">Panel Monitoring & Kontrol Otomatis</p>
+        </div>
       </div>
-      <button id="logout-btn" class="btn btn-danger"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+      <div class="topbar-actions">
+        <div id="header-net-pill" class="net-pill pill-waiting">
+          <span class="pulse-dot"></span>
+          <span id="header-net-text">Menghubungkan...</span>
+        </div>
+        <button id="logout-btn" class="btn btn-logout">
+          <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+        </button>
+      </div>
     </header>
 
-    <!-- Banner Peringatan Kerusakan -->
-    <div id="alert-banner" class="alert alert-danger hidden">
-      <i class="fa-solid fa-triangle-exclamation"></i>
-      <strong>PERINGATAN KERUSAKAN:</strong> Lampu PJU terdeteksi putus atau driver mengalami kerusakan!
-    </div>
-
-    <!-- Grid Kartu Telemetri -->
-    <div class="grid-cards">
-      <div class="card">
-        <div class="card-icon text-warning"><i class="fa-solid fa-sun"></i></div>
-        <div class="card-info">
-          <h3>Intensitas Cahaya</h3>
-          <p class="value"><span id="val-lux">0</span> <small>Lux</small></p>
-        </div>
+    <main class="container">
+      <div id="offline-banner" class="alert alert-offline hidden">
+        <i class="fa-solid fa-plug-circle-xmark"></i>
+        <div><strong>PERANGKAT OFFLINE:</strong> Tidak ada respons dari ESP32 lebih dari 15 detik. Cek daya SMPS 5V atau seluruh jalur koneksi internet.</div>
       </div>
 
-      <div class="card">
-        <div class="card-icon text-info"><i class="fa-solid fa-bolt"></i></div>
-        <div class="card-info">
-          <h3>Tegangan (PLN)</h3>
-          <p class="value"><span id="val-voltage">0</span> <small>V</small></p>
-        </div>
+      <div id="alert-banner" class="alert alert-danger hidden">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div><strong>PERINGATAN KERUSAKAN:</strong> Lampu PJU terdeteksi putus atau driver mengalami kerusakan!</div>
       </div>
 
-      <div class="card">
-        <div class="card-icon text-success"><i class="fa-solid fa-wave-square"></i></div>
-        <div class="card-info">
-          <h3>Arus Listrik</h3>
-          <p class="value"><span id="val-current">0</span> <small>A</small></p>
+      <section class="grid-metrics">
+        <div class="metric-card accent-amber">
+          <div class="metric-top"><span class="metric-label">Intensitas Cahaya</span><div class="metric-icon icon-amber"><i class="fa-solid fa-sun"></i></div></div>
+          <div class="metric-value"><span id="val-lux">0.0</span><small>Lux</small></div>
         </div>
-      </div>
+        <div class="metric-card accent-sky">
+          <div class="metric-top"><span class="metric-label">Tegangan PLN</span><div class="metric-icon icon-sky"><i class="fa-solid fa-bolt"></i></div></div>
+          <div class="metric-value"><span id="val-voltage">0.0</span><small>V</small></div>
+        </div>
+        <div class="metric-card accent-teal">
+          <div class="metric-top"><span class="metric-label">Arus Listrik</span><div class="metric-icon icon-teal"><i class="fa-solid fa-wave-square"></i></div></div>
+          <div class="metric-value"><span id="val-current">0.00</span><small>A</small></div>
+        </div>
+        <div class="metric-card accent-navy">
+          <div class="metric-top"><span class="metric-label">Daya Terpakai</span><div class="metric-icon icon-navy"><i class="fa-solid fa-gauge-high"></i></div></div>
+          <div class="metric-value"><span id="val-power">0.0</span><small>W</small></div>
+        </div>
+      </section>
 
-      <div class="card">
-        <div class="card-icon text-primary"><i class="fa-solid fa-gauge-high"></i></div>
-        <div class="card-info">
-          <h3>Daya Terpakai</h3>
-          <p class="value"><span id="val-power">0</span> <small>W</small></p>
-        </div>
-      </div>
-    </div>
+      <section class="grid-main">
+        <!-- Panel Koneksi & Diagnostik -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2><i class="fa-solid fa-network-wired"></i> Koneksi & Diagnostik Perangkat</h2>
+            <span id="net-active-label" class="status-badge bg-secondary">MENUNGGU</span>
+          </div>
 
-    <!-- Panel Status dan Kontrol -->
-    <div class="grid-controls">
-      <!-- Status Kesehatan & Relay -->
-      <div class="card">
-        <h3><i class="fa-solid fa-heart-pulse"></i> Status Lampu & Relay</h3>
-        <hr>
-        <div class="status-row">
-          <span>Status Relay Saat Ini:</span>
-          <span id="badge-relay" class="status-badge bg-secondary">OFF</span>
-        </div>
-        <div class="status-row">
-          <span>Kesehatan Lampu:</span>
-          <span id="badge-health" class="status-badge bg-success">NORMAL</span>
-        </div>
-      </div>
+          <div class="net-channels">
+            <div id="net-card-lan" class="net-channel">
+              <div class="net-channel-icon"><i class="fa-solid fa-ethernet"></i></div>
+              <div class="net-channel-info"><strong>LAN W5500</strong><small>Prioritas 1 (Utama)</small></div>
+              <span id="net-status-lan" class="mini-badge mb-muted">Menunggu</span>
+            </div>
+            <div id="net-card-wifi" class="net-channel">
+              <div class="net-channel-icon"><i class="fa-solid fa-wifi"></i></div>
+              <div class="net-channel-info"><strong>WiFi</strong><small>Prioritas 2 (Cadangan)</small></div>
+              <span id="net-status-wifi" class="mini-badge mb-muted">Siaga</span>
+            </div>
+            <div id="net-card-gsm" class="net-channel">
+              <div class="net-channel-icon"><i class="fa-solid fa-tower-cell"></i></div>
+              <div class="net-channel-info"><strong>GSM SIM800L</strong><small>Prioritas 3 (Cadangan)</small></div>
+              <span id="net-status-gsm" class="mini-badge mb-muted">Belum Aktif</span>
+            </div>
+          </div>
 
-      <!-- Panel Kendali Jarak Jauh -->
-      <div class="card">
-        <h3><i class="fa-solid fa-sliders"></i> Remote Control</h3>
-        <hr>
-        <div class="control-group">
-          <label>Mode Operasional:</label>
-          <div class="btn-group">
-            <button id="btn-mode-auto" class="btn btn-outline">Otomatis (Sensor)</button>
-            <button id="btn-mode-manual" class="btn btn-outline">Manual (Override)</button>
+          <div class="diag-grid">
+            <div class="diag-item"><span class="diag-label"><i class="fa-solid fa-globe"></i> Alamat IP Aktif</span><span id="diag-ip" class="diag-val mono">-</span></div>
+            <div class="diag-item"><span class="diag-label"><i class="fa-solid fa-signal"></i> Kualitas Jalur / Sinyal</span><span id="diag-rssi" class="diag-val">-</span></div>
+            <div class="diag-item"><span class="diag-label"><i class="fa-solid fa-clock"></i> Uptime ESP32</span><span id="diag-uptime" class="diag-val mono">-</span></div>
+            <div class="diag-item"><span class="diag-label"><i class="fa-solid fa-heart-pulse"></i> Sinkron Terakhir</span><span id="diag-last-seen" class="diag-val">-</span></div>
+          </div>
+
+          <div class="net-note-box">
+            <span class="note-label"><i class="fa-solid fa-terminal"></i> Event ESP32:</span>
+            <span id="diag-note" class="mono">Menunggu paket data...</span>
+          </div>
+
+          <div class="log-section">
+            <div class="log-title">Riwayat Sesi Koneksi</div>
+            <ul id="conn-log-list" class="conn-log-list"><li class="log-empty">Belum ada aktivitas koneksi tercatat.</li></ul>
           </div>
         </div>
 
-        <div class="control-group" id="manual-control-section">
-          <label>Saklar Lampu (Mode Manual):</label>
-          <div class="btn-group">
-            <button id="btn-lamp-on" class="btn btn-success">Paksa ON</button>
-            <button id="btn-lamp-off" class="btn btn-danger">Paksa OFF</button>
+        <!-- Panel Status & Kontrol -->
+        <div class="stack-col">
+          <div class="panel-card">
+            <div class="panel-header"><h2><i class="fa-solid fa-lightbulb"></i> Status Lampu & Relay</h2></div>
+            <div class="status-row"><span class="status-key">Status Relay Saat Ini</span><span id="badge-relay" class="status-badge bg-secondary">OFF</span></div>
+            <div class="status-row"><span class="status-key">Kesehatan Lampu</span><span id="badge-health" class="status-badge bg-success">NORMAL</span></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header"><h2><i class="fa-solid fa-sliders"></i> Remote Control</h2></div>
+            <div class="control-group">
+              <label class="control-label">Mode Operasional</label>
+              <div class="btn-group">
+                <button id="btn-mode-auto" class="btn btn-mode"><i class="fa-solid fa-robot"></i> Otomatis (Sensor)</button>
+                <button id="btn-mode-manual" class="btn btn-mode"><i class="fa-solid fa-hand"></i> Manual</button>
+              </div>
+            </div>
+            <div class="control-group" id="manual-control-section">
+              <div class="control-label-row">
+                <label class="control-label">Saklar Lampu (Mode Manual)</label>
+                <span id="manual-hint" class="control-hint">Mode otomatis aktif</span>
+              </div>
+              <div class="btn-group">
+                <button id="btn-lamp-on" class="btn btn-switch btn-on"><i class="fa-solid fa-power-off"></i> ON</button>
+                <button id="btn-lamp-off" class="btn btn-switch btn-off"><i class="fa-solid fa-ban"></i> OFF</button>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
+
+    <footer class="footer"><span>Smart PJU IoT Controller • ESP32 Dual/Triple Redundancy</span></footer>
   </div>
 
-  <!-- Memuat Script JS -->
   <script type="module" src="app.js"></script>
 </body>
 </html>
